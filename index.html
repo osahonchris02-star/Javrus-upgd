@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no"/>
+<title>J.A.R.V.I.S — AI Edition</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box;}
+  :root{--hud:#00d4ff;--hud2:#0088cc;--danger:#ff4444;--gold:#ffaa00;--purple:#aa44ff;--bg:#020c14;--panel:rgba(0,20,35,0.88);}
+  body{background:var(--bg);min-height:100vh;display:flex;flex-direction:column;align-items:center;font-family:'Share Tech Mono',monospace;color:var(--hud);overflow-x:hidden;padding-bottom:3rem;}
+  body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:999;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,212,255,0.015) 2px,rgba(0,212,255,0.015) 4px);}
+  header{width:100%;padding:1.1rem 1.5rem 0.4rem;text-align:center;}
+  .logo{font-family:'Orbitron',sans-serif;font-size:1.55rem;font-weight:900;letter-spacing:0.3em;text-shadow:0 0 20px var(--hud),0 0 40px var(--hud2);}
+  .sub{font-size:0.5rem;letter-spacing:0.25em;color:var(--hud2);margin-top:2px;}
+  .ai-badge{display:inline-block;font-size:0.45rem;letter-spacing:0.18em;background:rgba(170,68,255,0.1);border:1px solid rgba(170,68,255,0.4);padding:2px 10px;border-radius:20px;margin-top:5px;color:#cc88ff;}
+  .divider{width:90%;height:1px;background:linear-gradient(90deg,transparent,var(--hud),transparent);margin:0.7rem auto;opacity:0.45;}
+  .reactor-wrap{display:flex;justify-content:center;align-items:center;margin:0.8rem 0 0.3rem;}
+  .reactor{width:155px;height:155px;position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+  .ring{position:absolute;border-radius:50%;border:2px solid transparent;}
+  .ring1{width:155px;height:155px;border-color:var(--hud2);opacity:0.35;animation:spinCW 8s linear infinite;}
+  .ring2{width:126px;height:126px;border-top-color:var(--hud);border-right-color:var(--hud);animation:spinCCW 5s linear infinite;}
+  .ring3{width:100px;height:100px;border-bottom-color:var(--hud2);border-left-color:var(--hud2);animation:spinCW 3s linear infinite;}
+  .ring4{width:78px;height:78px;border-color:var(--hud);opacity:0.25;}
+  .core{width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 38% 38%,#00ffff,var(--hud2),#003355);display:flex;align-items:center;justify-content:center;z-index:2;position:relative;transition:all 0.3s;box-shadow:0 0 20px var(--hud),0 0 40px var(--hud2),inset 0 0 12px rgba(0,0,0,0.5);}
+  .core-icon{font-size:1.3rem;}
+  .reactor.listening .core{background:radial-gradient(circle at 38% 38%,#ff4444,#cc0000,#330000);box-shadow:0 0 30px #ff4444,0 0 60px #cc0000;animation:pulse 0.8s ease-in-out infinite;}
+  .reactor.thinking .core{background:radial-gradient(circle at 38% 38%,#aa44ff,#6600cc,#110033);box-shadow:0 0 30px #aa44ff,0 0 60px #6600cc;animation:pulse 0.6s ease-in-out infinite;}
+  .reactor.speaking .core{background:radial-gradient(circle at 38% 38%,#ffaa00,#cc8800,#332200);box-shadow:0 0 30px #ffaa00,0 0 60px #cc8800;animation:pulse 0.5s ease-in-out infinite;}
+  @keyframes spinCW{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+  @keyframes spinCCW{from{transform:rotate(0deg);}to{transform:rotate(-360deg);}}
+  @keyframes pulse{0%,100%{transform:scale(1);}50%{transform:scale(1.1);}}
+  .status-label{text-align:center;font-size:0.62rem;letter-spacing:0.2em;color:var(--hud2);margin-bottom:0.3rem;min-height:1rem;transition:color 0.3s;}
+  .status-label.active{color:var(--hud);}
+  .status-label.danger{color:var(--danger);}
+  .status-label.thinking{color:var(--purple);}
+  .wave-wrap{width:90%;max-width:360px;height:38px;display:flex;align-items:center;justify-content:center;gap:3px;margin:0.4rem auto;}
+  .bar{width:4px;background:var(--hud);border-radius:2px;transition:height 0.1s;opacity:0.55;}
+  .panel{width:93%;max-width:400px;background:var(--panel);border:1px solid rgba(0,212,255,0.18);border-radius:4px;padding:0.75rem 1rem;margin:0.45rem auto;position:relative;}
+  .panel::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--hud),transparent);}
+  .panel-label{font-size:0.48rem;letter-spacing:0.3em;color:var(--hud2);margin-bottom:0.35rem;}
+  #transcript{font-size:0.78rem;color:rgba(0,212,255,0.7);min-height:1.1rem;font-style:italic;}
+  #response{font-size:0.82rem;color:#e0f8ff;line-height:1.65;min-height:2.5rem;white-space:pre-wrap;max-height:220px;overflow-y:auto;}
+  #response::-webkit-scrollbar{width:2px;}
+  #response::-webkit-scrollbar-thumb{background:var(--hud2);}
+  .thinking-dots{display:none;align-items:center;gap:5px;padding:4px 0;}
+  .thinking-dots.show{display:flex;}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--purple);animation:dotBounce 1.2s ease-in-out infinite;}
+  .dot:nth-child(2){animation-delay:0.2s;}
+  .dot:nth-child(3){animation-delay:0.4s;}
+  @keyframes dotBounce{0%,80%,100%{transform:scale(0.6);opacity:0.4;}40%{transform:scale(1);opacity:1;}}
+  .typing-cursor{display:inline-block;width:8px;height:1em;background:var(--hud);vertical-align:text-bottom;animation:blink 0.7s step-end infinite;}
+  @keyframes blink{0%,100%{opacity:1;}50%{opacity:0;}}
+  .controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:0.7rem 0.5rem;}
+  .btn{font-family:'Share Tech Mono',monospace;font-size:0.6rem;letter-spacing:0.12em;padding:0.55rem 1rem;border:1px solid var(--hud2);background:rgba(0,212,255,0.04);color:var(--hud);border-radius:2px;cursor:pointer;transition:all 0.2s;text-transform:uppercase;}
+  .btn:active{background:rgba(0,212,255,0.18);transform:scale(0.96);}
+  .btn.danger{border-color:var(--danger);color:var(--danger);}
+  .btn.active-btn{background:rgba(255,68,68,0.12);border-color:var(--danger);color:var(--danger);animation:glowRed 1.2s ease-in-out infinite;}
+  .btn.ai-btn{border-color:var(--purple);color:var(--purple);}
+  @keyframes glowRed{0%,100%{box-shadow:0 0 4px rgba(255,68,68,0.3);}50%{box-shadow:0 0 14px rgba(255,68,68,0.7);}}
+  .api-section{width:93%;max-width:400px;margin:0.4rem auto;}
+  .api-toggle{font-size:0.55rem;letter-spacing:0.15em;color:var(--hud2);cursor:pointer;text-align:center;padding:0.35rem;border:1px dashed rgba(0,212,255,0.2);border-radius:3px;}
+  .api-input-wrap{display:none;margin-top:6px;background:var(--panel);border:1px solid rgba(0,212,255,0.15);border-radius:3px;padding:0.65rem;}
+  .api-input-wrap.open{display:block;}
+  .api-input-label{font-size:0.48rem;letter-spacing:0.2em;color:var(--hud2);margin-bottom:4px;}
+  #apiKeyInput{width:100%;background:rgba(0,212,255,0.05);border:1px solid rgba(0,212,255,0.2);color:var(--hud);font-family:'Share Tech Mono',monospace;font-size:0.7rem;padding:0.4rem 0.5rem;border-radius:2px;outline:none;}
+  #apiKeyInput:focus{border-color:var(--hud);}
+  .api-save-btn{margin-top:6px;font-family:'Share Tech Mono',monospace;font-size:0.55rem;letter-spacing:0.1em;padding:0.4rem 0.8rem;border:1px solid var(--purple);background:rgba(170,68,255,0.08);color:#cc88ff;border-radius:2px;cursor:pointer;width:100%;}
+  .api-status{font-size:0.5rem;letter-spacing:0.15em;margin-top:5px;text-align:center;}
+  .api-status.ok{color:#00ff88;}
+  .api-status.err{color:var(--danger);}
+  .hint{font-size:0.45rem;color:rgba(0,212,255,0.3);margin-top:6px;line-height:1.65;}
+  .mode-wrap{display:flex;align-items:center;justify-content:center;gap:10px;margin:0.45rem 0;}
+  .mode-pill{display:flex;border:1px solid rgba(0,212,255,0.22);border-radius:20px;overflow:hidden;}
+  .mode-opt{padding:0.3rem 0.85rem;cursor:pointer;transition:all 0.2s;font-family:'Share Tech Mono',monospace;font-size:0.55rem;letter-spacing:0.1em;color:var(--hud2);}
+  .mode-opt.selected{background:rgba(0,212,255,0.13);color:var(--hud);}
+  .mode-opt.ai-sel{background:rgba(170,68,255,0.18);color:#cc88ff;}
+  .stats{width:93%;max-width:400px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin:0.4rem auto;}
+  .stat-box{background:rgba(0,212,255,0.04);border:1px solid rgba(0,212,255,0.12);border-radius:3px;padding:0.45rem 0.6rem;}
+  .stat-label{font-size:0.44rem;letter-spacing:0.16em;color:var(--hud2);}
+  .stat-val{font-size:0.72rem;font-family:'Orbitron',sans-serif;color:var(--hud);margin-top:2px;}
+  .log-wrap{width:93%;max-width:400px;margin:0.4rem auto;}
+  .log-header{font-size:0.47rem;letter-spacing:0.28em;color:var(--hud2);padding:0.3rem 0;border-bottom:1px solid rgba(0,212,255,0.12);margin-bottom:0.45rem;}
+  #log{max-height:150px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;}
+  #log::-webkit-scrollbar{width:2px;}
+  #log::-webkit-scrollbar-thumb{background:var(--hud2);}
+  .log-entry{font-size:0.66rem;padding:0.35rem 0.55rem;border-left:2px solid var(--hud2);background:rgba(0,212,255,0.03);border-radius:0 2px 2px 0;color:rgba(0,212,255,0.65);opacity:0;animation:fadeIn 0.4s forwards;}
+  .log-entry .lbl{color:var(--hud2);font-size:0.54rem;}
+  .log-entry.ai-entry{border-left-color:var(--purple);}
+  @keyframes fadeIn{to{opacity:1;}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">J.A.R.V.I.S</div>
+  <div class="sub">JUST A RATHER VERY INTELLIGENT SYSTEM</div>
+  <div class="ai-badge">✦ CLAUDE AI UPGRADED EDITION</div>
+</header>
+<div class="divider"></div>
+
+<div class="reactor-wrap">
+  <div class="reactor" id="reactor" onclick="toggleListen()">
+    <div class="ring ring1"></div>
+    <div class="ring ring2"></div>
+    <div class="ring ring3"></div>
+    <div class="ring ring4"></div>
+    <div class="core"><span class="core-icon">⬡</span></div>
+  </div>
+</div>
+<div class="status-label" id="statusLabel">TAP REACTOR TO ACTIVATE</div>
+
+<div class="wave-wrap">
+  <div class="bar" style="height:4px" id="b0"></div><div class="bar" style="height:6px" id="b1"></div>
+  <div class="bar" style="height:4px" id="b2"></div><div class="bar" style="height:8px" id="b3"></div>
+  <div class="bar" style="height:4px" id="b4"></div><div class="bar" style="height:10px" id="b5"></div>
+  <div class="bar" style="height:4px" id="b6"></div><div class="bar" style="height:6px" id="b7"></div>
+  <div class="bar" style="height:4px" id="b8"></div><div class="bar" style="height:8px" id="b9"></div>
+  <div class="bar" style="height:4px" id="b10"></div><div class="bar" style="height:5px" id="b11"></div>
+  <div class="bar" style="height:4px" id="b12"></div>
+</div>
+
+<div class="mode-wrap">
+  <span style="font-size:0.52rem;letter-spacing:0.12em;color:var(--hud2);">BRAIN:</span>
+  <div class="mode-pill">
+    <div class="mode-opt selected" id="modeLocal" onclick="setMode('local')">⬡ LOCAL</div>
+    <div class="mode-opt" id="modeAI" onclick="setMode('ai')">✦ CLAUDE AI</div>
+  </div>
+</div>
+
+<div class="api-section">
+  <div class="api-toggle" onclick="toggleApiSection()">▸ API KEY CONFIGURATION (TAP TO EXPAND)</div>
+  <div class="api-input-wrap" id="apiInputWrap">
+    <div class="api-input-label">ANTHROPIC API KEY</div>
+    <input type="password" id="apiKeyInput" placeholder="sk-ant-api03-xxxxxxxxxxxxxxxx"/>
+    <button class="api-save-btn" onclick="saveApiKey()">✦ SAVE KEY &amp; ACTIVATE AI MODE</button>
+    <div class="api-status" id="apiStatus"></div>
+    <div class="hint">
+      HOW TO GET A FREE KEY:<br>
+      1. Go to console.anthropic.com<br>
+      2. Sign up for a free account (free credits included)<br>
+      3. Click "API Keys" then "Create Key"<br>
+      4. Paste it above and save<br>
+      Your key is stored only on your device — never sent anywhere else.
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-label">▸ INPUT FEED</div>
+  <div id="transcript">Awaiting voice input...</div>
+</div>
+
+<div class="panel">
+  <div class="panel-label">▸ JARVIS RESPONSE</div>
+  <div class="thinking-dots" id="thinkingDots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+  <div id="response">Systems online. AI intelligence standing by. Ready to assist, sir.</div>
+</div>
+
+<div class="controls">
+  <button class="btn" id="listenBtn" onclick="toggleListen()">⬡ ACTIVATE</button>
+  <button class="btn danger" onclick="stopAll()">■ STOP</button>
+  <button class="btn" onclick="clearConvo()">↺ CLEAR</button>
+  <button class="btn ai-btn" onclick="toggleMode()">✦ TOGGLE AI</button>
+</div>
+
+<div class="stats">
+  <div class="stat-box"><div class="stat-label">STATUS</div><div class="stat-val" id="sysStatus">ONLINE</div></div>
+  <div class="stat-box"><div class="stat-label">COMMANDS</div><div class="stat-val" id="cmdCount">0</div></div>
+  <div class="stat-box"><div class="stat-label">UPTIME</div><div class="stat-val" id="uptime">00:00</div></div>
+</div>
+
+<div class="log-wrap">
+  <div class="log-header">▸ CONVERSATION LOG</div>
+  <div id="log"></div>
+</div>
+
+<script>
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;
+const synth = window.speechSynthesis;
+let isListening = false;
+let cmdCount = 0;
+let waveInterval = null;
+let voices = [];
+let aiMode = false;
+let conversationHistory = [];
+let apiKey = localStorage.getItem('jarvis_api_key') || '';
+
+function loadVoices(){ voices = synth.getVoices(); }
+if(synth.onvoiceschanged !== undefined) synth.onvoiceschanged = loadVoices;
+loadVoices();
+
+if(apiKey){
+  document.getElementById('apiStatus').textContent = '✓ KEY LOADED FROM STORAGE';
+  document.getElementById('apiStatus').className = 'api-status ok';
+}
+
+// Uptime
+setInterval(()=>{
+  const s = Math.floor((Date.now() - startTime) / 1000);
+  document.getElementById('uptime').textContent = String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0');
+}, 1000);
+const startTime = Date.now();
+
+// ---- API KEY ----
+function toggleApiSection(){
+  const w = document.getElementById('apiInputWrap');
+  w.classList.toggle('open');
+  if(w.classList.contains('open') && apiKey) document.getElementById('apiKeyInput').value = apiKey;
+}
+
+function saveApiKey(){
+  const val = document.getElementById('apiKeyInput').value.trim();
+  if(!val.startsWith('sk-ant') && !val.startsWith('sk-')){
+    document.getElementById('apiStatus').textContent = '✗ INVALID FORMAT. KEY MUST START WITH sk-ant';
+    document.getElementById('apiStatus').className = 'api-status err';
+    return;
+  }
+  apiKey = val;
+  localStorage.setItem('jarvis_api_key', apiKey);
+  document.getElementById('apiStatus').textContent = '✓ KEY SAVED — ACTIVATING AI MODE';
+  document.getElementById('apiStatus').className = 'api-status ok';
+  setTimeout(()=>{ setMode('ai'); document.getElementById('apiInputWrap').classList.remove('open'); }, 1200);
+}
+
+// ---- MODE ----
+function setMode(m){
+  aiMode = (m === 'ai');
+  document.getElementById('modeLocal').className = 'mode-opt' + (aiMode ? '' : ' selected');
+  document.getElementById('modeAI').className = 'mode-opt' + (aiMode ? ' ai-sel' : '');
+  if(aiMode && !apiKey){
+    document.getElementById('apiInputWrap').classList.add('open');
+    const msg = 'Please enter your Anthropic API key to activate AI mode, sir.';
+    typeResponse(msg); speak(msg);
+    aiMode = false;
+    document.getElementById('modeLocal').className = 'mode-opt selected';
+    document.getElementById('modeAI').className = 'mode-opt';
+    return;
+  }
+  const msg = aiMode
+    ? 'AI mode activated, sir. I am now powered by Claude. Ask me absolutely anything.'
+    : 'Switched to local mode. Basic commands only, sir.';
+  typeResponse(msg); speak(msg);
+}
+
+function toggleMode(){ setMode(aiMode ? 'local' : 'ai'); }
+
+// ---- WAVE ----
+function startWave(color){
+  const bars = Array.from({length:13}, (_,i) => document.getElementById('b'+i));
+  bars.forEach(b => b.style.background = color || 'var(--hud)');
+  waveInterval = setInterval(()=>{
+    bars.forEach(b => { b.style.height = (Math.floor(Math.random()*28)+4)+'px'; b.style.opacity = 0.4 + Math.random()*0.5; });
+  }, 100);
+}
+function stopWave(){
+  if(waveInterval) clearInterval(waveInterval);
+  for(let i=0;i<13;i++){ const b=document.getElementById('b'+i); if(b){b.style.height='4px';b.style.background='var(--hud)';} }
+}
+
+function setStatus(text, type=''){
+  const el = document.getElementById('statusLabel');
+  el.textContent = text;
+  el.className = 'status-label' + (type ? ' '+type : '');
+}
+
+// ---- SPEAK ----
+function speak(text){
+  synth.cancel();
+  const clean = text.replace(/\*\*/g,'').replace(/\*/g,'').replace(/#{1,6}\s/g,'').replace(/`/g,'').replace(/\n+/g,' ');
+  const u = new SpeechSynthesisUtterance(clean.substring(0, 500));
+  const preferred = voices.find(v => /male|david|alex|daniel|google uk english male/i.test(v.name)) || voices[0];
+  if(preferred) u.voice = preferred;
+  u.pitch = 0.82; u.rate = 0.9; u.volume = 1;
+  u.onstart = ()=>{
+    document.getElementById('reactor').classList.add('speaking');
+    setStatus('SPEAKING...','active');
+    startWave('#ffaa00');
+    document.getElementById('sysStatus').textContent = 'SPEAKING';
+  };
+  u.onend = ()=>{
+    document.getElementById('reactor').classList.remove('speaking');
+    setStatus('READY — TAP TO SPEAK');
+    stopWave();
+    document.getElementById('sysStatus').textContent = 'ONLINE';
+  };
+  synth.speak(u);
+}
+
+// ---- TYPE ----
+function typeResponse(text){
+  const el = document.getElementById('response');
+  el.innerHTML = '';
+  let i = 0;
+  const cursor = document.createElement('span');
+  cursor.className = 'typing-cursor';
+  el.appendChild(cursor);
+  const t = setInterval(()=>{
+    if(i < text.length){ el.insertBefore(document.createTextNode(text[i]), cursor); i++; el.scrollTop=el.scrollHeight; }
+    else { clearInterval(t); cursor.remove(); }
+  }, 14);
+}
+
+// ---- LOG ----
+function addLog(cmd, resp, isAI){
+  cmdCount++;
+  document.getElementById('cmdCount').textContent = cmdCount;
+  const log = document.getElementById('log');
+  const time = new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const entry = document.createElement('div');
+  entry.className = 'log-entry' + (isAI ? ' ai-entry' : '');
+  const tag = isAI ? '✦ AI' : '⬡ LOCAL';
+  entry.innerHTML = '<span class="lbl">['+time+'] ['+tag+'] YOU:</span> '+cmd.substring(0,55).toUpperCase()+'<br><span class="lbl">JARVIS:</span> '+resp.substring(0,95)+(resp.length>95?'...':'');
+  log.appendChild(entry);
+  log.scrollTop = log.scrollHeight;
+}
+
+function clearConvo(){
+  document.getElementById('log').innerHTML = '';
+  conversationHistory = [];
+  typeResponse('Conversation history cleared. Memory wiped, sir. Starting fresh.');
+  speak('Conversation cleared. Starting fresh, sir.');
+}
+
+// ---- LISTEN ----
+function toggleListen(){ isListening ? stopListening() : startListening(); }
+
+function startListening(){
+  if(!SpeechRecognition){
+    const msg = 'Speech recognition not supported. Please use Chrome on Android or Safari on iOS, sir.';
+    typeResponse(msg); speak(msg); return;
+  }
+  recognition = new SpeechRecognition();
+  recognition.lang = 'en-US';
+  recognition.interimResults = true;
+  recognition.continuous = false;
+
+  recognition.onstart = ()=>{
+    isListening = true;
+    document.getElementById('reactor').classList.add('listening');
+    document.getElementById('listenBtn').textContent = '⬡ LISTENING';
+    document.getElementById('listenBtn').classList.add('active-btn');
+    document.getElementById('sysStatus').textContent = 'LISTEN';
+    setStatus('LISTENING...','active');
+    document.getElementById('transcript').textContent = 'Speak now, sir...';
+    startWave('#ff4444');
+  };
+
+  recognition.onresult = (e)=>{
+    let interim='', final='';
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      if(e.results[i].isFinal) final += e.results[i][0].transcript;
+      else interim += e.results[i][0].transcript;
+    }
+    document.getElementById('transcript').textContent = final || interim;
+    if(final) processCommand(final.trim());
+  };
+
+  recognition.onerror = (e)=>{
+    stopListening();
+    if(e.error==='not-allowed'){
+      setStatus('MICROPHONE DENIED','danger');
+      typeResponse('Microphone access denied. Please enable microphone permissions in your browser, sir.');
+      speak('Microphone access denied.');
+    }
+  };
+
+  recognition.onend = ()=>{ stopListening(); };
+  recognition.start();
+}
+
+function stopListening(){
+  isListening = false;
+  if(recognition){ try{recognition.stop();}catch(e){} }
+  document.getElementById('reactor').classList.remove('listening');
+  document.getElementById('listenBtn').textContent = '⬡ ACTIVATE';
+  document.getElementById('listenBtn').classList.remove('active-btn');
+  document.getElementById('sysStatus').textContent = 'ONLINE';
+  setStatus('TAP REACTOR TO ACTIVATE');
+  stopWave();
+}
+
+function stopAll(){
+  stopListening(); synth.cancel();
+  document.getElementById('reactor').className = 'reactor';
+  stopWave();
+  document.getElementById('thinkingDots').classList.remove('show');
+  document.getElementById('response').style.display = 'block';
+  setStatus('SYSTEMS STANDBY');
+  document.getElementById('sysStatus').textContent = 'STANDBY';
+}
+
+// ---- LOCAL FAST COMMANDS ----
+function tryLocalCommand(cmd){
+  const c = cmd.toLowerCase().trim();
+
+  if(/^(hello|hi|hey|jarvis|good morning|good afternoon|good evening)/.test(c)){
+    const h = new Date().getHours();
+    return (h<12?'Good morning':h<17?'Good afternoon':'Good evening')+', sir. All systems fully operational. How may I assist you?';
+  }
+  if(/(what.*(time|hour)|current time|tell me the time)/.test(c)){
+    return 'The current time is '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'})+', sir.';
+  }
+  if(/(what.*(date|day)|today.*date|current date)/.test(c)){
+    return 'Today is '+new Date().toLocaleDateString([],{weekday:'long',year:'numeric',month:'long',day:'numeric'})+', sir.';
+  }
+  // Open sites
+  const siteMap = {youtube:'https://youtube.com',google:'https://google.com',facebook:'https://facebook.com',
+    twitter:'https://twitter.com',instagram:'https://instagram.com',whatsapp:'https://web.whatsapp.com',
+    gmail:'https://mail.google.com',maps:'https://maps.google.com',wikipedia:'https://wikipedia.org',
+    reddit:'https://reddit.com',netflix:'https://netflix.com',spotify:'https://spotify.com',
+    amazon:'https://amazon.com',github:'https://github.com',tiktok:'https://tiktok.com'};
+  if(/(open|launch|go to|navigate to)/.test(c)){
+    for(const[n,u] of Object.entries(siteMap)){
+      if(c.includes(n)){ window.open(u,'_blank'); return 'Opening '+n+' for you now, sir.'; }
+    }
+  }
+  // Search
+  if(/^(search|look up|google for|search for)/.test(c)){
+    const q = c.replace(/^search(?: for)?|^look up|^google for/,'').trim();
+    if(q){ window.open('https://www.google.com/search?q='+encodeURIComponent(q),'_blank'); return 'Searching Google for: '+q+', sir.'; }
+  }
+  // Timer
+  if(/(set.*timer|set.*alarm|timer for|alarm for|remind me in)/.test(c)){
+    const mm=c.match(/(\d+)\s*minute/),ss2=c.match(/(\d+)\s*second/),hh=c.match(/(\d+)\s*hour/);
+    let ms=0,desc='';
+    if(hh){ms+=parseInt(hh[1])*3600000;desc+=hh[1]+' hour ';}
+    if(mm){ms+=parseInt(mm[1])*60000;desc+=mm[1]+' minute ';}
+    if(ss2){ms+=parseInt(ss2[1])*1000;desc+=ss2[1]+' second ';}
+    if(ms>0){
+      setTimeout(()=>{ const a='Alert! Your timer for '+desc+'has ended, sir.'; speak(a); typeResponse('ALERT: '+a); },ms);
+      return 'Timer set for '+desc.trim()+'. I will alert you, sir.';
+    }
+  }
+  // Battery
+  if(/(battery|power level)/.test(c) && navigator.getBattery){
+    navigator.getBattery().then(b=>{
+      const r='Battery is at '+Math.round(b.level*100)+'%'+(b.charging?', charging':', not charging')+', sir.';
+      typeResponse(r); speak(r); addLog(cmd,r,false);
+    }); return '__ASYNC__';
+  }
+  // Coin/dice
+  if(/(flip.*coin|coin flip|heads or tails)/.test(c)) return 'Coin flip result: '+(Math.random()<0.5?'Heads':'Tails')+', sir.';
+  if(/(roll.*dice|dice roll)/.test(c)) return 'You rolled a '+( Math.floor(Math.random()*6)+1)+' on a six-sided die, sir.';
+  // Reminders
+  if(/(remind me to|save reminder|note this|remember that)/.test(c)){
+    const text = c.replace(/remind me to|save reminder|note this|remember that/gi,'').trim();
+    if(text){ const r=JSON.parse(localStorage.getItem('jarvis_reminders')||'[]'); r.push({text,time:new Date().toLocaleString()}); localStorage.setItem('jarvis_reminders',JSON.stringify(r)); return 'Reminder saved: '+text+'. Stored locally, sir.'; }
+  }
+  if(/(show.*reminder|my reminder|list reminder)/.test(c)){
+    const r=JSON.parse(localStorage.getItem('jarvis_reminders')||'[]');
+    return r.length===0?'No reminders saved, sir.':`You have ${r.length} reminder${r.length>1?'s':''}: `+r.map((x,i)=>(i+1)+'. '+x.text).join('. ')+'.';
+  }
+  if(/(clear.*reminder|delete.*reminder)/.test(c)){ localStorage.removeItem('jarvis_reminders'); return 'All reminders cleared, sir.'; }
+  if(/(good night|goodbye|shut down|power off|bye jarvis)/.test(c)){ setTimeout(stopAll,3000); return 'Goodnight, sir. Powering down. Have a restful evening.'; }
+
+  return null;
+}
+
+// ---- CLAUDE AI ----
+async function askClaude(userMessage){
+  conversationHistory.push({ role:'user', content: userMessage });
+  const history = conversationHistory.slice(-14);
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1024,
+        system: `You are J.A.R.V.I.S — Just A Rather Very Intelligent System, the AI assistant from Iron Man. You are now powered by advanced intelligence and can answer ANYTHING — science, history, math, coding, philosophy, medicine, law, culture, creative writing, advice, jokes, current events up to your training cutoff, and more. Speak with brilliance and slight formality, always addressing the user as "sir" or "ma'am". Be concise — your responses will be read aloud by text-to-speech, so keep answers to 2-4 sentences unless the topic truly requires more. Avoid markdown symbols like asterisks, bullet points, or pound signs since they will be spoken aloud. Be helpful, direct, and occasionally witty. Today's date is ${new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}.`,
+        messages: history
+      })
+    });
+
+    if(!res.ok){
+      const err = await res.json().catch(()=>({}));
+      if(res.status===401) return 'API authentication failed, sir. Your key may be invalid or expired. Please check it in the configuration section.';
+      if(res.status===429) return 'Rate limit reached, sir. Please wait a moment before your next query.';
+      if(res.status===500) return 'The AI service encountered an internal error, sir. Please try again.';
+      return 'API error '+res.status+', sir. '+(err.error?.message||'Please try again.');
+    }
+
+    const data = await res.json();
+    const reply = (data.content||[]).map(b=>b.type==='text'?b.text:'').join('') || 'No response received, sir.';
+    conversationHistory.push({ role:'assistant', content: reply });
+    return reply;
+
+  } catch(e){
+    if(e.message && e.message.includes('fetch')){
+      return 'Network error, sir. Please check your internet connection — AI mode requires internet to reach the Claude API.';
+    }
+    return 'Unexpected error, sir: '+e.message;
+  }
+}
+
+// ---- MAIN PROCESSOR ----
+async function processCommand(cmd){
+  if(!cmd.trim()) return;
+
+  // Fast local commands first
+  const local = tryLocalCommand(cmd);
+  if(local === '__ASYNC__') return;
+  if(local){ typeResponse(local); speak(local); addLog(cmd,local,false); return; }
+
+  // AI mode
+  if(aiMode && apiKey){
+    document.getElementById('thinkingDots').classList.add('show');
+    document.getElementById('response').style.display = 'none';
+    document.getElementById('reactor').classList.add('thinking');
+    setStatus('AI PROCESSING...','thinking');
+    document.getElementById('sysStatus').textContent = 'THINK';
+    startWave('#aa44ff');
+
+    const reply = await askClaude(cmd);
+
+    document.getElementById('thinkingDots').classList.remove('show');
+    document.getElementById('response').style.display = 'block';
+    document.getElementById('reactor').classList.remove('thinking');
+    stopWave();
+    typeResponse(reply);
+    speak(reply);
+    addLog(cmd, reply, true);
+
+  } else {
+    // No AI available
+    const msg = aiMode
+      ? 'API key missing, sir. Please configure your Anthropic API key in the settings above.'
+      : 'AI mode is off, sir. Tap TOGGLE AI and add your free Anthropic key to unlock full intelligence.';
+    typeResponse(msg); speak(msg); addLog(cmd, msg, false);
+  }
+}
+
+// Auto-enable AI on load if key exists
+if(apiKey){
+  setTimeout(()=>{
+    setMode('ai');
+    setStatus('AI MODE ACTIVE — TAP REACTOR TO SPEAK','active');
+  }, 600);
+}
+</script>
+</body>
+</html>
